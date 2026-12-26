@@ -57,11 +57,12 @@ function render(){
  else $('mybox').classList.add('hidden');
  $('adminState').textContent=isAdmin?'Admin access enabled':'Not logged in as admin.';$('logoutBtn').classList.toggle('hidden',!isAdmin);
 }
-onValue(qref,s=>{queue=[];s.forEach(c=>queue.push({...c.val(),key:c.key}));render()},e=>say('Queue read error: '+e.message,true));
-let adminUnsubs=[];
-function stopAdminFeeds(){adminUnsubs.forEach(fn=>fn());adminUnsubs=[];history=[];scans=[];confirmations={};}
+let queueUnsub=null,adminUnsubs=[];
+function stopQueueFeed(){if(queueUnsub){queueUnsub();queueUnsub=null;}queue=[];render();}
+function startQueueFeed(){if(queueUnsub)queueUnsub();queueUnsub=onValue(qref,s=>{queue=[];s.forEach(c=>queue.push({...c.val(),key:c.key}));render()},e=>say('Queue read error: '+e.message,true));}
+function stopAdminFeeds(){adminUnsubs.forEach(fn=>fn());adminUnsubs=[];history=[];scans=[];confirmations={};render();}
 function startAdminFeeds(){stopAdminFeeds();adminUnsubs.push(onValue(href,s=>{history=[];s.forEach(c=>history.push(c.val()));render()},e=>say('History read error: '+e.message,true)));adminUnsubs.push(onValue(sref,s=>{scans=[];s.forEach(c=>scans.push(c.val()));render()},e=>say('Scan read error: '+e.message,true)));adminUnsubs.push(onValue(cref,s=>{confirmations=s.val()||{};render()},e=>say('Confirmation read error: '+e.message,true)));}
-onAuthStateChanged(auth,async user=>{if(!user){try{await signInAnonymously(auth)}catch(e){say('Sign-in error: '+e.message,true)}return}me=user;isAdmin=user.uid===ADMIN_UID;if(isAdmin)startAdminFeeds();else stopAdminFeeds();$('status').textContent=isAdmin?'ADMIN CONNECTED':'RIDER CONNECTED';render()});
+onAuthStateChanged(auth,async user=>{if(!user){me=null;isAdmin=false;stopQueueFeed();stopAdminFeeds();try{await signInAnonymously(auth)}catch(e){say('Sign-in error: '+e.message,true)}return}me=user;isAdmin=user.uid===ADMIN_UID;startQueueFeed();if(isAdmin)startAdminFeeds();else stopAdminFeeds();$('status').textContent=isAdmin?'ADMIN CONNECTED':'RIDER CONNECTED';render()});
 $('joinBtn').onclick=async()=>{if(!me)return say('Connecting, please wait.',true);const name=$('rname').value.trim(),bike=$('bike').value.trim();if(!name)return say('Please enter rider name.',true);try{const now=Date.now(),entry=push(qref),scanEntry=push(sref),ticket='Q-'+now.toString().slice(-6)+'-'+Math.random().toString(36).slice(2,5).toUpperCase();const record={uid:me.uid,name,bike,ticket,joinedAt:now,scanAt:now};const scanRecord={uid:me.uid,name,bike,ticket,scanAt:now,dateKey:dateKey(now)};await Promise.all([set(entry,record),set(scanEntry,scanRecord)]);$('rname').value='';$('bike').value='';say('New ticket created: '+ticket+'. Every scan gets a separate queue number.')}catch(e){say('Join failed: '+e.message,true)}};
 $('readyBtn').onclick=async()=>{try{await set(ref(db,'qdd5/confirmations/'+me.uid),true);say('Your turn confirmation sent. Please wait for POC.')}catch(e){say('Could not confirm: '+e.message,true)}};
 $('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);if(auth.currentUser?.uid!==ADMIN_UID){await signOut(auth);throw new Error('This account is not the authorized QDD5 Admin.')}say('Admin login successful.')}catch(e){say('Admin login failed: '+e.message,true)}};
