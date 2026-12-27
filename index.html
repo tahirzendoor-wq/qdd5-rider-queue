@@ -113,22 +113,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
 <section>
 
-<!-- PUBLIC LIVE QUEUE: VISIBLE TO ALL RIDERS -->
-<div class="panel">
-<div class="row">
-<h2>Live Rider Queue</h2>
-<span class="pill">LIVE</span>
-</div>
-<div class="muted">TOTAL RIDERS WAITING</div>
-<div class="queueCount" id="publicCount">0</div>
-<div id="publicNow" class="hero">Queue is empty</div>
-<h2>All Riders Waiting</h2>
-<p class="sectionNote">Everyone can see the live queue position.</p>
-<div id="publicQueue" class="publicQueue">
-<div class="muted" style="padding:12px">Loading queue...</div>
-</div>
-</div>
-
 <!-- ADMIN DASHBOARD -->
 <div id="adminDashboard" class="panel adminOnly">
 <div class="row">
@@ -288,34 +272,6 @@ queueGroups[k]=(queueGroups[k]||0)+1;
 const uniqueCount=Object.keys(scanGroups).length;
 const duplicateCount=Math.max(0,todayScans.length-uniqueCount);
 const duplicateQueueCount=Object.values(queueGroups).filter(n=>n>1).length;
-
-/* PUBLIC QUEUE - ALL RIDERS CAN SEE */
-
-$('publicCount').textContent=String(a.length);
-
-$('publicNow').innerHTML=a.length?
-`<div class="pill">#1 NOW SERVING</div>
-<strong>${esc(a[0].name)}</strong>
-<div>Bike: ${esc(a[0].bike||'—')}</div>
-<div class="muted">Ticket: ${esc(a[0].ticket||'')}</div>`:
-'Queue is empty';
-
-$('publicQueue').innerHTML=a.length?
-a.map((r,i)=>`
-<div class="publicRow">
-<div>
-<div class="ticketLine">
-<b>${esc(r.name)}</b>
-${queueGroups[identity(r)]>1?'<span class="duplicate">DUPLICATE</span>':''}
-</div>
-<div class="scanMeta">
-Bike: ${esc(r.bike||'—')} · Ticket: ${esc(r.ticket||'')}
-</div>
-</div>
-<span class="position">#${i+1}</span>
-</div>
-`).join(''):
-'<div class="muted" style="padding:12px">No riders waiting.</div>';
 
 /* ADMIN DASHBOARD */
 
