@@ -458,13 +458,20 @@ render();
 }
 
 function startQueueFeed(){
-if(queueUnsub)queueUnsub();
+ if(queueUnsub) queueUnsub();
 
-queueUnsub=onValue(qref,s=>{
-queue=[];
-s.forEach(c=>queue.push({...c.val(),key:c.key}));
-render();
-},e=>say('Queue read error: '+e.message,true));
+ queueUnsub=onValue(qref,s=>{
+  const data=s.val() || {};
+  queue=Object.entries(data)
+   .filter(([key,value])=>value && typeof value==='object')
+   .map(([key,value])=>({...value,key}));
+
+  $('status').textContent='CONNECTED · RIDERS RECEIVED: '+queue.length;
+  render();
+ },e=>{
+  $('status').textContent='QUEUE READ ERROR';
+  say('Queue read error: '+e.message,true);
+ });
 }
 
 function stopAdminFeeds(){
